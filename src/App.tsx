@@ -44,11 +44,11 @@ function App() {
             <div className="hidden md:flex items-center space-x-1 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/5">
               {[
                 { id: "home", label: "Home" },
-                { id: "about", label: "About" },
                 { id: "skills", label: "Skills" },
                 { id: "gallery", label: "Gallery" },
                 { id: "commissions", label: "Commissions" },
                 { id: "legends", label: "Legends" },
+                { id: "about", label: "About" },
               ].map(({ id, label }) => (
                 <button
                   key={id}
@@ -62,9 +62,9 @@ function App() {
 
             {/* Right side actions */}
             <div className="hidden md:flex items-center gap-3">
-              <a 
-                href="/Sahil_Darji_CV.pdf" 
-                download="Sahil_Darji_CV.pdf"
+              <a
+                href="/Graphic_Deisgn_CV_2026.pdf"
+                download="Graphic_Deisgn_CV_2026.pdf"
                 className="p-2 text-neutral-400 hover:text-white bg-white/5 border border-white/10 rounded-full hover:bg-white/10 transition-all flex items-center justify-center active:scale-95"
                 title="Download CV"
               >
@@ -96,11 +96,11 @@ function App() {
             <div className="px-2 pt-2 pb-3 space-y-1">
               {[
                 { id: "home", label: "Home" },
-                { id: "about", label: "About" },
                 { id: "skills", label: "Skills" },
                 { id: "gallery", label: "Gallery" },
                 { id: "commissions", label: "Commissions" },
                 { id: "legends", label: "Legends" },
+                { id: "about", label: "About" },
               ].map(({ id, label }) => (
                 <button
                   key={id}
@@ -116,13 +116,13 @@ function App() {
       </nav>
       {/* ===== Sections ===== */}
       <Hero scrollToGallery={() => scrollToSection("gallery")} />
-      <About />
       <Skills />
       <Gallery />
       <Commissions scrollToContact={() => scrollToSection("contact")} />
       <Testimonials />
       <Legends />
       <Contact />
+      <About />
       <Footer />
     </div>
   );

@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
-  X, ChevronDown, Download, ExternalLink, FileText, ZoomIn
+  X, ChevronDown, BookOpen, ZoomIn, FileText, Download
 } from "lucide-react";
+import FlipbookModal from "./FlipbookModal";
 
 /* ─────────────────────────── interfaces ─────────────────────────── */
 interface Artwork {
@@ -11,6 +12,7 @@ interface Artwork {
   medium: string;
   description: string;
   image: string;
+  pdf?: string;
 }
 
 interface Brochure {
@@ -22,21 +24,31 @@ interface Brochure {
   accentFrom: string;    // tailwind gradient start
   accentTo: string;      // tailwind gradient end
   cover: string;
+  pageCount: number;
+  aspectRatio: number;
+  isAiGenerated?: boolean;
 }
 
 /* ─────────────────────────── brochure data ──────────────────────── */
 const brochures: Brochure[] = [
-  { id: 5,  title: "SweetVerse",        subtitle: "Brand Brochure",             file: "/Assets/Brochure/SweetVerse  Brochure.pdf",                               color: "from-orange-500 to-amber-600",   accentFrom: "#f97316", accentTo: "#d97706", cover: "/Assets/Brochure/cover_SweetVerse  Brochure.pdf.jpg" },
-  { id: 8,  title: "VIT Brochure",      subtitle: "Institute Brochure",          file: "/Assets/Brochure/VIT Brochure (1).pdf",                                   color: "from-red-600 to-rose-800",       accentFrom: "#dc2626", accentTo: "#9f1239", cover: "/Assets/Brochure/cover_VIT Brochure (1).pdf.jpg" },
-  { id: 6,  title: "Vibrant India 2026",subtitle: "Exhibition Brochure",         file: "/Assets/Brochure/Vibrant_India_2026_Exhibition_Brochure (2).pdf",         color: "from-[#a033ff] to-[#ff3388]",   accentFrom: "#a033ff", accentTo: "#ff3388", cover: "/Assets/Brochure/cover_Vibrant_India_2026_Exhibition_Brochure (2).pdf.jpg" },
-  { id: 7,  title: "Vibrant India 2026",subtitle: "Stainless Steel Conference",  file: "/Assets/Brochure/Vibrant_India_2026_Stainless_Steel_Conference (1).pdf",  color: "from-slate-500 to-zinc-700",     accentFrom: "#64748b", accentTo: "#3f3f46", cover: "/Assets/Brochure/cover_Vibrant_India_2026_Stainless_Steel_Conference (1).pdf.jpg" },
-  { id: 10, title: "Brand Expo 2026",   subtitle: "Exhibition Brochure",         file: "/Assets/Vibrant new/Brochure/BRAND EXPO BROCHURE (1).pdf",                color: "from-blue-600 to-indigo-800",    accentFrom: "#2563eb", accentTo: "#3730a3", cover: "/Assets/Vibrant new/Brochure/cover_BRAND EXPO BROCHURE (1).pdf.jpg" },
-  { id: 11, title: "Stainless Steel Expo", subtitle: "Official Brochure",        file: "/Assets/Vibrant new/Brochure/Stainless Steel Brochuree.pdf",              color: "from-cyan-600 to-blue-700",      accentFrom: "#0891b2", accentTo: "#1d4ed8", cover: "/Assets/Vibrant new/Brochure/cover_Stainless Steel Brochuree.pdf.jpg" },
-  { id: 9,  title: "Website Development",subtitle: "Services Brochure",         file: "/Assets/Brochure/Website Development (1).pdf",                            color: "from-indigo-600 to-blue-800",    accentFrom: "#4f46e5", accentTo: "#1e40af", cover: "/Assets/Brochure/cover_Website Development (1).pdf.jpg" },
-  { id: 1,  title: "Catalog Design",    subtitle: "& Product Photography",       file: "/Assets/Brochure/CATALOG DESIGN & PRODUCT PHOTOGRAPHY (1).pdf",           color: "from-violet-600 to-purple-800",  accentFrom: "#7c3aed", accentTo: "#6b21a8", cover: "/Assets/Brochure/cover_CATALOG DESIGN & PRODUCT PHOTOGRAPHY (1).pdf.jpg" },
-  { id: 2,  title: "Mobile App",        subtitle: "Development",                 file: "/Assets/Brochure/Mobile App Development (1).pdf",                         color: "from-blue-600 to-cyan-700",      accentFrom: "#2563eb", accentTo: "#0e7490", cover: "/Assets/Brochure/cover_Mobile App Development (1).pdf.jpg" },
-  { id: 3,  title: "Other Services",    subtitle: "Portfolio",                   file: "/Assets/Brochure/Other Services  (1).pdf",                                color: "from-emerald-600 to-teal-700",   accentFrom: "#059669", accentTo: "#0f766e", cover: "/Assets/Brochure/cover_Other Services  (1).pdf.jpg" },
-  { id: 4,  title: "Social Media Mgmt", subtitle: "& Digital Marketing",         file: "/Assets/Brochure/Social Media Management & Digital Marketing (1).pdf",    color: "from-pink-600 to-rose-700",      accentFrom: "#db2777", accentTo: "#be123c", cover: "/Assets/Brochure/cover_Social Media Management & Digital Marketing (1).pdf.jpg" },
+  // Featured Print & Editorial (exact horizontal sequence)
+  { id: 12, title: "Final Diwali October Magazine", subtitle: "Editorial Magazine (62 Pages)", file: "/Assets/Brochure/Final Diwali October Magazine_compressed.pdf", color: "from-amber-500 to-rose-600",   accentFrom: "#f59e0b", accentTo: "#e11d48", cover: "/Assets/Brochure/cover_Final Diwali October Magazine_compressed.pdf.jpg", pageCount: 62, aspectRatio: 884 / 1150 },
+  { id: 10, title: "Brand Expo 2026",               subtitle: "Exhibition Brochure",           file: "/Assets/Vibrant new/Brochure/BRAND EXPO BROCHURE (1).pdf",             color: "from-blue-600 to-indigo-800",  accentFrom: "#2563eb", accentTo: "#3730a3", cover: "/Assets/Vibrant new/Brochure/cover_BRAND EXPO BROCHURE (1).pdf.jpg",            pageCount: 10, aspectRatio: 814 / 1150 },
+  { id: 11, title: "Stainless Steel Expo",          subtitle: "Official Brochure",             file: "/Assets/Vibrant new/Brochure/Stainless Steel Brochuree.pdf",           color: "from-cyan-600 to-blue-700",    accentFrom: "#0891b2", accentTo: "#1d4ed8", cover: "/Assets/Vibrant new/Brochure/cover_Stainless Steel Brochuree.pdf.jpg",          pageCount: 8,  aspectRatio: 814 / 1150 },
+  { id: 13, title: "HORECA + DECOR Brochure",       subtitle: "Exhibition Brochure",           file: "/Assets/Brochure/HORECA_+ DECOR Brochure.pdf",                         color: "from-emerald-600 to-teal-700", accentFrom: "#059669", accentTo: "#0f766e", cover: "/Assets/Brochure/cover_HORECA_+ DECOR Brochure.pdf.jpg",                      pageCount: 6,  aspectRatio: 814 / 1150 },
+  { id: 14, title: "Vibrant India Show",            subtitle: "Official Show Magazine",        file: "/Assets/Brochure/Vibrant India Show.pdf",                              color: "from-purple-600 to-pink-600",  accentFrom: "#9333ea", accentTo: "#db2777", cover: "/Assets/Brochure/cover_Vibrant India Show.pdf.jpg",                           pageCount: 8,  aspectRatio: 884 / 1150 },
+  { id: 15, title: "VB India Post Show Report",     subtitle: "Ahmedabad Edition 2026-02",     file: "/Assets/Brochure/VB_India_POST SHOW REPORT_Ahmedabad EDITION_2026-02.pdf", color: "from-indigo-600 to-purple-700", accentFrom: "#4f46e5", accentTo: "#7e22ce", cover: "/Assets/Brochure/cover_VB_India_POST SHOW REPORT_Ahmedabad EDITION_2026-02.pdf.jpg", pageCount: 14, aspectRatio: 814 / 1150 },
+  { id: 5,  title: "SweetVerse",                    subtitle: "Brand Brochure",                file: "/Assets/Brochure/SweetVerse  Brochure.pdf",                            color: "from-orange-500 to-amber-600", accentFrom: "#f97316", accentTo: "#d97706", cover: "/Assets/Brochure/cover_SweetVerse  Brochure.pdf.jpg",                         pageCount: 4,  aspectRatio: 814 / 1150 },
+
+  // AI Generated Brochures
+  { id: 8,  title: "VIT Brochure",         subtitle: "Institute Brochure",        file: "/Assets/Brochure/VIT Brochure (1).pdf",                                   color: "from-red-600 to-rose-800",       accentFrom: "#dc2626", accentTo: "#9f1239", cover: "/Assets/Brochure/cover_VIT Brochure (1).pdf.jpg",                                 pageCount: 9,  aspectRatio: 814 / 1150, isAiGenerated: true },
+  { id: 6,  title: "Vibrant India 2026",   subtitle: "Exhibition Brochure",       file: "/Assets/Brochure/Vibrant_India_2026_Exhibition_Brochure (2).pdf",         color: "from-[#a033ff] to-[#ff3388]",   accentFrom: "#a033ff", accentTo: "#ff3388", cover: "/Assets/Brochure/cover_Vibrant_India_2026_Exhibition_Brochure (2).pdf.jpg",        pageCount: 11, aspectRatio: 797 / 1150, isAiGenerated: true },
+  { id: 7,  title: "Vibrant India 2026",   subtitle: "Stainless Steel Conference",file: "/Assets/Brochure/Vibrant_India_2026_Stainless_Steel_Conference (1).pdf",  color: "from-slate-500 to-zinc-700",     accentFrom: "#64748b", accentTo: "#3f3f46", cover: "/Assets/Brochure/cover_Vibrant_India_2026_Stainless_Steel_Conference (1).pdf.jpg", pageCount: 5,  aspectRatio: 797 / 1150, isAiGenerated: true },
+  { id: 9,  title: "Website Development",  subtitle: "Services Brochure",         file: "/Assets/Brochure/Website Development (1).pdf",                            color: "from-indigo-600 to-blue-800",    accentFrom: "#4f46e5", accentTo: "#1e40af", cover: "/Assets/Brochure/cover_Website Development (1).pdf.jpg",                          pageCount: 5,  aspectRatio: 814 / 1150, isAiGenerated: true },
+  { id: 1,  title: "Catalog Design",       subtitle: "& Product Photography",     file: "/Assets/Brochure/CATALOG DESIGN & PRODUCT PHOTOGRAPHY (1).pdf",           color: "from-violet-600 to-purple-800",  accentFrom: "#7c3aed", accentTo: "#6b21a8", cover: "/Assets/Brochure/cover_CATALOG DESIGN & PRODUCT PHOTOGRAPHY (1).pdf.jpg",         pageCount: 5,  aspectRatio: 814 / 1150, isAiGenerated: true },
+  { id: 2,  title: "Mobile App",           subtitle: "Development",               file: "/Assets/Brochure/Mobile App Development (1).pdf",                         color: "from-blue-600 to-cyan-700",      accentFrom: "#2563eb", accentTo: "#0e7490", cover: "/Assets/Brochure/cover_Mobile App Development (1).pdf.jpg",                       pageCount: 5,  aspectRatio: 814 / 1150, isAiGenerated: true },
+  { id: 3,  title: "Other Services",       subtitle: "Portfolio",                 file: "/Assets/Brochure/Other Services  (1).pdf",                                color: "from-emerald-600 to-teal-700",   accentFrom: "#059669", accentTo: "#0f766e", cover: "/Assets/Brochure/cover_Other Services  (1).pdf.jpg",                              pageCount: 5,  aspectRatio: 814 / 1150, isAiGenerated: true },
+  { id: 4,  title: "Social Media Mgmt",    subtitle: "& Digital Marketing",       file: "/Assets/Brochure/Social Media Management & Digital Marketing (1).pdf",    color: "from-pink-600 to-rose-700",      accentFrom: "#db2777", accentTo: "#be123c", cover: "/Assets/Brochure/cover_Social Media Management & Digital Marketing (1).pdf.jpg",  pageCount: 5,  aspectRatio: 814 / 1150, isAiGenerated: true },
 ];
 
 /* ─────────────────────────── category config ────────────────────── */
@@ -59,7 +71,6 @@ const CATEGORY_MAP: Record<string, string> = {
 };
 
 const DROPDOWN_CATEGORIES = [
-  { id: "Logo",        label: "Branding & Logos" },
   { id: "digital",     label: "Order Works / Commissions" },
   { id: "UIUX",        label: "UI/UX Design" },
   { id: "handmade",    label: "Handmade Art" },
@@ -122,9 +133,10 @@ function Gallery() {
   const activeLabel =
     activeCategory === "all" ? "All Work"
     : activeCategory === "socialmedia" ? "Social Media"
+    : activeCategory === "print" ? "Print & Editorial"
     : activeCategory === "group" ? "LFA Club Projects"
     : activeCategory === "vibrant" ? "Vibrant India"
-    : activeCategory === "print" ? "Print & Editorial"
+    : activeCategory === "Logo" ? "Branding & Logos"
     : DROPDOWN_CATEGORIES.find(d => d.id === activeCategory)?.label ?? "All Work";
 
   const isMoreActive = DROPDOWN_CATEGORIES.some(d => d.id === activeCategory);
@@ -149,6 +161,13 @@ function Gallery() {
   { "id": 615, "title": "Social Media 14-10",        "category": "vibrant", "medium": "Social Media Post",        "description": "Vibrant India official social post.", "image": "/Assets/Vibrant new/Social media 14-10.jpg" },
   { "id": 616, "title": "Stainless Steel Post 2",    "category": "vibrant", "medium": "Conference & Expo Post",   "description": "Vibrant India Stainless Steel post.", "image": "/Assets/Vibrant new/Stainless steel 2.jpg" },
   { "id": 617, "title": "Stainless Steel Post 8-10", "category": "vibrant", "medium": "Conference & Expo Post",   "description": "Vibrant India Stainless Steel post.", "image": "/Assets/Vibrant new/Stainless Steel Post 8-10.jpg" },
+  { "id": 618, "title": "Stainless Steel & Kitchen Expo 2027",      "category": "vibrant", "medium": "Exhibition Promotional Post", "description": "Vibrant India 2027 Stainless Steel & Kitchen Appliances Expo promotional post.", "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06.webp" },
+  { "id": 619, "title": "Kitchen Appliances Expo 2027 (Festive)",   "category": "vibrant", "medium": "Exhibition Promotional Post", "description": "Vibrant India 2027 festive exhibition banner.",                                "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (3).webp" },
+  { "id": 620, "title": "Kitchenware Expo 2027 (Chimney & Hob)",    "category": "vibrant", "medium": "Exhibition Promotional Post", "description": "Vibrant India 2027 Stainless Steel & Kitchenware Expo kitchen showcase.",     "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (8).webp" },
+  { "id": 621, "title": "Kitchen Appliances Expo 2027 (Teal)",      "category": "vibrant", "medium": "Exhibition Promotional Post", "description": "Vibrant India 2027 modern cookware promotional campaign.",                     "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (9).webp" },
+  { "id": 622, "title": "Kitchenware Expo 2027 (Blue Ceramic)",     "category": "vibrant", "medium": "Exhibition Promotional Post", "description": "Vibrant India 2027 ceramic cookware stall booking creative.",                 "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.07.webp" },
+  { "id": 623, "title": "Kitchen Appliances Expo 2027 (Appliances)","category": "vibrant", "medium": "Exhibition Promotional Post", "description": "Vibrant India 2027 kitchen appliances exhibition post.",                      "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.07 (1).webp" },
+  { "id": 624, "title": "Kitchen Appliances Expo 2027 (Marble)",    "category": "vibrant", "medium": "Exhibition Promotional Post", "description": "Vibrant India 2027 marble countertop exhibition creative.",                   "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.07 (2).webp" },
   { "id": 501, "title": "KP Industries",             "category": "vibrant", "medium": "Magazine & Exhibition",    "description": "Vibrant India B2B Exhibition & Magazine design.", "image": "/Assets/Vibrant India/KP Industries.png" },
   { "id": 502, "title": "Meta Foils",                "category": "vibrant", "medium": "Magazine & Exhibition",    "description": "Vibrant India B2B Exhibition & Magazine design.", "image": "/Assets/Vibrant India/META FOILS.png" },
   { "id": 503, "title": "Roop Alloys",               "category": "vibrant", "medium": "Magazine & Exhibition",    "description": "Vibrant India B2B Exhibition & Magazine design.", "image": "/Assets/Vibrant India/Roop Alloys.png" },
@@ -156,30 +175,41 @@ function Gallery() {
   { "id": 505, "title": "Varahi Steel",              "category": "vibrant", "medium": "Magazine & Exhibition",    "description": "Vibrant India B2B Exhibition & Magazine design.", "image": "/Assets/Vibrant India/VARAHI STEEL.png" },
   // ── Existing Social Media Posts ──
   { "id": 261, "title": "Social Media Post",        "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/d1.png" },
+  { "id": 269, "title": "Happy Dhanteras Campaign", "category": "socialmedia",  "medium": "Festive Social Media",    "description": "Festive social media campaign design.", "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (1).webp" },
   { "id": 262, "title": "Social Media Post",        "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/d2.png" },
   { "id": 1,   "title": "1 Social Media Post",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/1 Social Media Post.webp" },
   { "id": 2,   "title": "2 Sonu Nigam Concert Post","category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/2 Sonu Nigam Concert Post.webp" },
   { "id": 3,   "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/3.webp" },
+  { "id": 264, "title": "Social Media Post 31-10",  "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/SOCIAL MEDIA 31-10.webp" },
   { "id": 4,   "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/4.webp" },
   { "id": 5,   "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/5.webp" },
+  { "id": 270, "title": "Happy Kali Chaudas Post",  "category": "socialmedia",  "medium": "Festive Social Media",    "description": "Festive social media campaign design.", "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (2).webp" },
   { "id": 6,   "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/6.webp" },
   { "id": 7,   "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/7.webp" },
+  { "id": 265, "title": "Tech Campaign Post",       "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/TECH.webp" },
   { "id": 8,   "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/8.webp" },
   { "id": 9,   "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/9.webp" },
+  { "id": 271, "title": "Happy Govardhan Puja Post","category": "socialmedia",  "medium": "Festive Social Media",    "description": "Festive social media campaign design.", "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (4).webp" },
   { "id": 11,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/11.webp" },
   { "id": 12,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/12.webp" },
   { "id": 13,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/13.webp" },
+  { "id": 266, "title": "Social Media Creative",    "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/Socila media.webp" },
   { "id": 14,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/15.webp" },
   { "id": 15,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/16.webp" },
+  { "id": 272, "title": "Nutan Varshabhinandan",    "category": "socialmedia",  "medium": "Festive Social Media",    "description": "Gujarati New Year festive post.",       "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (5).webp" },
   { "id": 16,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/17.webp" },
   { "id": 17,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/18.webp" },
   { "id": 18,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/19.webp" },
+  { "id": 267, "title": "Brand Promotional Post",   "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/7c91cf01-8591-4c15-87d7-c7c8db2c680c.webp" },
   { "id": 20,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/21.webp" },
   { "id": 21,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/22.webp" },
+  { "id": 273, "title": "Happy Bhai Dooj Post",     "category": "socialmedia",  "medium": "Festive Social Media",    "description": "Festive social media campaign design.", "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (6).webp" },
   { "id": 22,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/23.webp" },
   { "id": 23,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/24.webp" },
+  { "id": 268, "title": "Digital Campaign Visual",  "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/9f1239f5-3150-4d5f-963f-f495ac8d31a3.webp" },
   { "id": 24,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/Screenshot 2026-05-28 230223.webp" },
   { "id": 25,  "title": "Social Media Design",      "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/Screenshot 2026-05-28 230302.webp" },
+  { "id": 274, "title": "Shubh Labh Panchami Post", "category": "socialmedia",  "medium": "Festive Social Media",    "description": "Festive social media campaign design.", "image": "/Assets/Social Media/WhatsApp Image 2026-12-12 at 18.20.06 (7).webp" },
   { "id": 26,  "title": "Task2 5",                  "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/task2-5.webp" },
   { "id": 263, "title": "Social Media Post",        "category": "socialmedia",  "medium": "Social Media Design",     "description": "Social media design project.",          "image": "/Assets/Social Media/2d8987c7-b5d5-4ee9-bfc4-9cd74f1abe46.png" },
   { "id": 27,  "title": "Oil Painting",             "category": "digital",       "medium": "Digital Art",             "description": "Digital art project.",                  "image": "/Assets/order/.oil painting.webp" },
@@ -284,6 +314,14 @@ function Gallery() {
   { "id": 120, "title": "10 Oil Painting",          "category": "oilpainting",   "medium": "Digital Oil Painting",    "description": "Oil painting.",                         "image": "/Assets/oil/10 oil painting.webp" },
   { "id": 121, "title": "11 Oil Painting",          "category": "oilpainting",   "medium": "Digital Oil Painting",    "description": "Oil painting.",                         "image": "/Assets/oil/11 oil painting.webp" },
   { "id": 122, "title": "Oil Painting",             "category": "oilpainting",   "medium": "Digital Oil Painting",    "description": "Oil painting.",                         "image": "/Assets/oil/Oil Painting.webp" },
+  // ── Branding & Corporate Stationery Showcase ──
+  { "id": 701, "title": "Garuda Kitchen Solution",            "category": "Logo", "medium": "Brand Catalog & Mockup", "description": "Garuda Premium Kitchenware brand catalog & visual presentation.",                                           "image": "/Assets/Branding/CATLOG.webp" },
+  { "id": 702, "title": "Vibrant India Letterhead",           "category": "Logo", "medium": "Corporate Stationery",   "description": "Vibrant India Event Solution A4 corporate letterhead mockup & print layout.",                              "image": "/Assets/Branding/WhatsApp Image 2026-12-12 at 18.10.49.webp",  "pdf": "/Assets/Branding/Letter Head A4.pdf" },
+  { "id": 703, "title": "Sundha Steel Letterhead",            "category": "Logo", "medium": "Corporate Stationery",   "description": "Sundha Steel A4 corporate letterhead design & 3D stack presentation.",                                     "image": "/Assets/Branding/WhatsApp Image 2026-12-12 at 18.10.492.webp", "pdf": "/Assets/Branding/Sundha_Steel_A4_Letterhead_HD.pdf" },
+  { "id": 704, "title": "Vibrant India Envelope",             "category": "Logo", "medium": "Corporate Stationery",   "description": "Vibrant India Event Solution standard corporate envelope design.",                                        "image": "/Assets/Branding/WhatsApp Image 2026-12-12 at 2.webp",         "pdf": "/Assets/Branding/Envelope Standard.pdf" },
+  { "id": 705, "title": "Vibrant India Visiting Card (Front)","category": "Logo", "medium": "Business Card Design",   "description": "Business card front studio mockup for Vibrant India.",                                                    "image": "/Assets/Branding/WhatsApp Image 2026-12-12 at 18.13.372.webp", "pdf": "/Assets/Branding/Card Design Narendra Sir.pdf" },
+  { "id": 706, "title": "Director Business Card (Back)",      "category": "Logo", "medium": "Business Card Design",   "description": "Multi-brand executive visiting card featuring Brands Business Expo, Vibrant India 2027 & SweetVerse.",     "image": "/Assets/Branding/Card Design Narendra Sir_p2.webp",            "pdf": "/Assets/Branding/Card Design Narendra Sir.pdf" },
+  // ── Logos & Brand Marks ──
   { "id": 123, "title": "Logo Design",              "category": "Logo",          "medium": "Logo Design",             "description": "Logo design project.",                  "image": "/Assets/Logos/ChatGPT Image Mar 8, 2026, 04_21_31 PM.webp" },
   { "id": 124, "title": "Crypto Habibi Logo",       "category": "Logo",          "medium": "Logo Design",             "description": "Logo design project.",                  "image": "/Assets/Logos/Crypto Habibi Logo.webp" },
   { "id": 125, "title": "ENagar Logo",              "category": "Logo",          "medium": "Logo Design",             "description": "Logo design project.",                  "image": "/Assets/Logos/freepik__professional-vector-logo-for-enagar-representing-s__50600.webp" },
@@ -335,14 +373,24 @@ function Gallery() {
 ];
 
   /* ─────── derived data ───────────────────────────────────────────── */
-  const vibrantBrochures = brochures.filter(b => 
-    b.title.toLowerCase().includes("vibrant") || 
-    b.title.toLowerCase().includes("brand expo") || 
+  const vibrantBrochures = brochures.filter(b =>
+    b.title.toLowerCase().includes("vibrant") ||
+    b.title.toLowerCase().includes("vb india") ||
+    b.title.toLowerCase().includes("horeca") ||
+    b.title.toLowerCase().includes("brand expo") ||
     b.title.toLowerCase().includes("stainless steel")
   );
 
+  const featuredAllWorkIds = [601, 602, 603, 604, 605, 272, 2];
+  const allWorkArtworks: Artwork[] = [
+    ...featuredAllWorkIds
+      .map(id => artworks.find(a => a.id === id))
+      .filter((a): a is Artwork => Boolean(a)),
+    ...artworks.filter(a => !featuredAllWorkIds.includes(a.id)),
+  ];
+
   const filteredArtworks: Artwork[] =
-    activeCategory === "all"      ? artworks
+    activeCategory === "all"      ? allWorkArtworks
     : activeCategory === "print"  ? artworks.filter(a => a.category === "stencil")
     : activeCategory === "brochure" ? []  // brochures use separate list
     : artworks.filter(a => a.category === activeCategory);
@@ -456,7 +504,7 @@ function Gallery() {
           </p>
         </div>
 
-        {/* ── Category nav (5 outside + dropdown) ── */}
+        {/* ── Category nav (6 outside + dropdown) ── */}
         <div className="flex flex-wrap justify-center items-center gap-2 mb-10">
 
           {/* 1. All Work */}
@@ -473,28 +521,35 @@ function Gallery() {
             onClick={() => selectCategory("socialmedia")}
           />
 
-          {/* 3. LFA Club Projects */}
-          <FilterPill
-            label="LFA Club Projects"
-            active={activeCategory === "group"}
-            onClick={() => selectCategory("group")}
-          />
-
-          {/* 4. Vibrant India */}
-          <FilterPill
-            label="Vibrant India"
-            active={activeCategory === "vibrant"}
-            onClick={() => selectCategory("vibrant")}
-          />
-
-          {/* 5. Print & Editorial */}
+          {/* 3. Print & Editorial */}
           <FilterPill
             label="Print & Editorial"
             active={activeCategory === "print"}
             onClick={() => selectCategory("print")}
           />
 
-          {/* 6. More Categories dropdown */}
+          {/* 4. LFA Club Projects */}
+          <FilterPill
+            label="LFA Club Projects"
+            active={activeCategory === "group"}
+            onClick={() => selectCategory("group")}
+          />
+
+          {/* 5. Vibrant India */}
+          <FilterPill
+            label="Vibrant India"
+            active={activeCategory === "vibrant"}
+            onClick={() => selectCategory("vibrant")}
+          />
+
+          {/* 6. Branding & Logos */}
+          <FilterPill
+            label="Branding & Logos"
+            active={activeCategory === "Logo"}
+            onClick={() => selectCategory("Logo")}
+          />
+
+          {/* 7. More Categories dropdown */}
           <div ref={dropdownRef} className="relative">
             <button
               onClick={() => setDropdownOpen(o => !o)}
@@ -690,26 +745,69 @@ function Gallery() {
           /* ALL OTHER CATEGORIES */
           <div>
             {/* Brochures (shown for "print" and "brochure" filters) */}
-            {showBrochures && (
-              <div className="mb-12">
-                {activeCategory === "print" && (
-                  <SectionLabel>Brochures & Publications</SectionLabel>
-                )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {displayBrochures.map(b => (
-                    <BrochureCard key={b.id} brochure={b} onOpen={setActivePdf} />
-                  ))}
+            {showBrochures && (() => {
+              const primaryBrochures = displayBrochures.filter(b => !b.isAiGenerated);
+              const aiBrochures = displayBrochures.filter(b => b.isAiGenerated);
+              return (
+                <div className="mb-12">
+                  {activeCategory === "print" && (
+                    <SectionLabel>Brochures & Publications</SectionLabel>
+                  )}
+
+                  {primaryBrochures.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                      {primaryBrochures.map(b => (
+                        <BrochureCard key={b.id} brochure={b} onOpen={setActivePdf} />
+                      ))}
+                    </div>
+                  )}
+
+                  {aiBrochures.length > 0 && (
+                    <div className="mt-12">
+                      <SectionLabel>AI Generated</SectionLabel>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        {aiBrochures.map(b => (
+                          <BrochureCard key={b.id} brochure={b} onOpen={setActivePdf} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* Stencil sub-header when print tab is active */}
             {activeCategory === "print" && filteredArtworks.length > 0 && (
               <SectionLabel>Stencil Art</SectionLabel>
             )}
 
-            {/* ARTWORK MASONRY (No awkward empty spaces, seamless horizontal round-robin packing) */}
-            {visibleArtworks.length > 0 && (
+            {/* ARTWORK MASONRY (with clean Brand Identity vs Logos split in Branding & Logos tab) */}
+            {activeCategory === "Logo" && visibleArtworks.length > 0 ? (() => {
+              const stationeryItems = visibleArtworks.filter(a => a.id >= 700);
+              const logoMarks = visibleArtworks.filter(a => a.id < 700 && a.title !== "L10");
+              return (
+                <div>
+                  {stationeryItems.length > 0 && (
+                    <div className="mb-12">
+                      <SectionLabel>Brand Identity &amp; Stationery</SectionLabel>
+                      <MasonryGrid
+                        artworks={stationeryItems}
+                        onCardClick={setLightboxImage}
+                      />
+                    </div>
+                  )}
+                  {logoMarks.length > 0 && (
+                    <div>
+                      <SectionLabel>Logos &amp; Brand Marks</SectionLabel>
+                      <MasonryGrid
+                        artworks={logoMarks}
+                        onCardClick={setLightboxImage}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })() : visibleArtworks.length > 0 && (
               <MasonryGrid
                 artworks={visibleArtworks.filter(a => a.title !== "L10")}
                 onCardClick={setLightboxImage}
@@ -776,67 +874,41 @@ function Gallery() {
                 decoding="async"
               />
             </div>
-            <div className="p-6 border-t border-gray-100">
-              <h3 className="text-xl font-bold text-gray-900 mb-1">{lightboxImage.title}</h3>
-              <p className="text-purple-600 text-sm font-semibold mb-1">
-                {CATEGORY_MAP[lightboxImage.category] ?? lightboxImage.medium}
-              </p>
-              <p className="text-gray-500 text-sm">{lightboxImage.description}</p>
+            <div className="p-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-xl font-bold text-gray-900 mb-1">{lightboxImage.title}</h3>
+                <p className="text-purple-600 text-sm font-semibold mb-1">
+                  {CATEGORY_MAP[lightboxImage.category] ?? lightboxImage.medium}
+                </p>
+                <p className="text-gray-500 text-sm">{lightboxImage.description}</p>
+              </div>
+              {lightboxImage.pdf && (
+                <div className="flex items-center gap-2">
+                  <a
+                    href={lightboxImage.pdf}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition-colors"
+                  >
+                    <FileText size={14} /> View Print PDF
+                  </a>
+                  <a
+                    href={lightboxImage.pdf}
+                    download
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-pink-500 hover:opacity-90 transition-opacity shadow-sm"
+                  >
+                    <Download size={14} /> Download PDF
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* ── PDF Viewer ── */}
+      {/* ── Interactive 3D Flipbook & PDF Viewer ── */}
       {activePdf && (
-        <div
-          className="fixed inset-0 z-[60] flex flex-col"
-          style={{ background: "rgba(10,5,30,0.96)", backdropFilter: "blur(10px)" }}
-          onClick={e => { if (e.target === e.currentTarget) setActivePdf(null); }}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-5 py-3 bg-white/[0.06] border-b border-white/10 flex-shrink-0 backdrop-blur">
-            <div className="flex items-center gap-3">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center shadow"
-                style={{ background: `linear-gradient(135deg,${activePdf.accentFrom},${activePdf.accentTo})` }}
-              >
-                <FileText size={18} className="text-white" />
-              </div>
-              <div>
-                <h3 className="text-white font-bold text-sm leading-tight">{activePdf.title}</h3>
-                <p className="text-white/50 text-xs">{activePdf.subtitle}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <a
-                href={activePdf.file}
-                download
-                onClick={e => e.stopPropagation()}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-full text-white text-xs font-bold
-                           hover:opacity-90 transition-opacity shadow"
-                style={{ background: `linear-gradient(135deg,${activePdf.accentFrom},${activePdf.accentTo})` }}
-              >
-                <Download size={13} /> Download
-              </a>
-              <button
-                onClick={() => setActivePdf(null)}
-                className="w-9 h-9 rounded-full bg-white/5 border border-white/15
-                           flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-all"
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </div>
-          {/* iframe */}
-          <div className="flex-1 overflow-hidden">
-            <iframe
-              src={`${activePdf.file}#toolbar=1&navpanes=1&scrollbar=1&view=FitH`}
-              className="w-full h-full border-0"
-              title={activePdf.title}
-            />
-          </div>
-        </div>
+        <FlipbookModal brochure={activePdf} onClose={() => setActivePdf(null)} />
       )}
     </section>
   );
@@ -863,57 +935,124 @@ function FilterPill({ label, active, onClick }: { label: string; active: boolean
 /** Small sub-section label */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3 mb-6">
-      <div className="h-px flex-1 bg-gradient-to-r from-purple-200 to-transparent" />
-      <span className="text-xs font-bold uppercase tracking-widest text-purple-400">{children}</span>
-      <div className="h-px flex-1 bg-gradient-to-l from-purple-200 to-transparent" />
+    <div className="flex items-center gap-4 mb-6">
+      <div className="h-[1px] flex-1 bg-gradient-to-r from-transparent via-purple-300/70 to-purple-400/70" />
+      <span className="text-xs font-bold uppercase tracking-widest text-purple-500 whitespace-nowrap">{children}</span>
+      <div className="h-[1px] flex-1 bg-gradient-to-l from-transparent via-purple-300/70 to-purple-400/70" />
     </div>
   );
 }
 
-/** Light-theme brochure card */
+/** Light-theme 3D book-cover brochure card with page-curl preview */
 function BrochureCard({ brochure, onOpen }: { brochure: Brochure; onOpen: (b: Brochure) => void }) {
   return (
     <div
       onClick={() => onOpen(brochure)}
       className="group cursor-pointer rounded-2xl overflow-hidden bg-white/85 backdrop-blur-md border border-white/90
-                 shadow-sm hover:shadow-2xl hover:shadow-purple-500/15 hover:-translate-y-1.5 transition-all duration-300"
+                 shadow-sm hover:shadow-2xl hover:shadow-purple-500/20 hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
     >
-      {/* Cover image — full, unobscured */}
-      <div className="relative overflow-hidden bg-gray-50/80" style={{ aspectRatio: "4/3" }}>
-        <img
-          src={brochure.cover}
-          alt={brochure.title}
-          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
-          loading="lazy"
-          decoding="async"
-        />
-        {/* PDF badge — top-right corner, small */}
+      {/* 3D Book Stage */}
+      <div
+        className="relative px-6 pt-6 pb-4 flex items-center justify-center bg-gradient-to-br from-purple-50/80 via-white/70 to-pink-50/70"
+        style={{ perspective: "1200px" }}
+      >
+        {/* Top-right Page Count / Flipbook pill */}
         <div
-          className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-white text-[10px] font-bold uppercase tracking-wider shadow"
+          className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full text-white text-[10px] font-bold uppercase tracking-wider shadow-md flex items-center gap-1"
           style={{ background: `linear-gradient(135deg,${brochure.accentFrom},${brochure.accentTo})` }}
         >
-          PDF
+          <BookOpen size={11} />
+          {brochure.pageCount} Pages
         </div>
-        {/* Subtle zoom hint on hover */}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/8 transition-colors duration-300 flex items-center justify-center">
-          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/90 rounded-full p-2.5 shadow">
-            <ExternalLink size={16} className="text-gray-700" />
+
+        {/* Interactive 3D Booklet Mockup */}
+        <div
+          className="relative w-full max-w-[235px] mx-auto"
+          style={{ aspectRatio: String(brochure.aspectRatio), transformStyle: "preserve-3d" }}
+        >
+          {/* Layered stacked back pages edge (gives real physical thickness) */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-[3px] -right-[7px] left-[6px] rounded-r-md bg-white border border-gray-200/90 shadow-sm transition-transform duration-500 group-hover:translate-x-0.5"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-[1.5px] -right-[4px] left-[3px] rounded-r-md bg-slate-50 border border-gray-200/90 shadow-sm"
+          />
+
+          {/* Underneath Page 2 revealed slightly when cover lifts open on hover */}
+          <div className="absolute inset-0 rounded-r-lg rounded-l-[2px] overflow-hidden bg-white border border-gray-200 shadow-inner">
+            <img
+              src={`/Assets/flipbook/${brochure.id}/2.webp`}
+              alt={`${brochure.title} inside preview`}
+              className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-black/20 via-transparent to-transparent"
+            />
+          </div>
+
+          {/* Front Cover — pivots along left spine on hover like opening a book */}
+          <div
+            className="relative w-full h-full rounded-r-lg rounded-l-[2px] overflow-hidden shadow-[6px_12px_24px_rgba(15,10,40,0.22)]
+                       origin-left transition-transform duration-500 ease-out
+                       group-hover:[transform:rotateY(-22deg)]"
+            style={{ backfaceVisibility: "hidden" }}
+          >
+            <img
+              src={brochure.cover}
+              alt={brochure.title}
+              className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
+            />
+
+            {/* Book spine crease highlight + shadow */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-4 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to right, rgba(0,0,0,0.34) 0%, rgba(255,255,255,0.22) 35%, rgba(0,0,0,0.08) 65%, transparent 100%)",
+              }}
+            />
+
+            {/* Bottom-right page curl triangle hint on hover */}
+            <div
+              aria-hidden="true"
+              className="absolute bottom-0 right-0 w-0 h-0 opacity-0 group-hover:opacity-100 group-hover:w-10 group-hover:h-10 transition-all duration-300 pointer-events-none"
+              style={{
+                background: "linear-gradient(135deg, transparent 48%, rgba(255,255,255,0.92) 50%, #e5e7eb 100%)",
+                boxShadow: "-3px -3px 8px rgba(0,0,0,0.2)",
+                borderTopLeftRadius: "6px",
+              }}
+            />
+
+            {/* Hover action badge */}
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-300 flex items-center justify-center">
+              <div className="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 bg-white/95 backdrop-blur px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 text-gray-900 text-xs font-bold">
+                <BookOpen size={14} style={{ color: brochure.accentFrom }} />
+                Open Flipbook
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Info panel — clean translucent surface */}
-      <div className="p-4 bg-white/60">
+      <div className="p-4 bg-white/70 mt-auto border-t border-white">
         <h4 className="text-gray-900 font-bold text-base leading-tight truncate">{brochure.title}</h4>
         <p className="text-gray-500 text-sm mt-0.5 truncate">{brochure.subtitle}</p>
         <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100/80">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Brochure</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Interactive Book</span>
           <span
             className="flex items-center gap-1 text-xs font-semibold transition-colors duration-200"
             style={{ color: brochure.accentFrom }}
           >
-            <FileText size={12} /> View PDF
+            <BookOpen size={13} /> Read Flipbook
           </span>
         </div>
       </div>
